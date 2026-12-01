@@ -47,6 +47,8 @@ if (window.visualViewport) {
 }
 
 // ---------- Welcome ----------
+const MAX_UNSENT = 50; // bound the offline queue
+let started = false;
 const nameInput = $('name-input');
 const joinBtn = $('join-btn');
 $('join-form').addEventListener('submit', (e) => {
@@ -71,8 +73,6 @@ if (savedName && cleanName(savedName).name) {
 }
 
 // ---------- Chat ----------
-const MAX_UNSENT = 50; // bound the offline queue
-let started = false;
 function startChat() {
   if (started) return; // exactly one socket (and one set of listeners) per tab
   started = true;
