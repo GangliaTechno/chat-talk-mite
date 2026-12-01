@@ -48,13 +48,7 @@ if (window.visualViewport) {
 
 // ---------- Welcome ----------
 const nameInput = $('name-input');
-const savedName = storage.get('chat.name');
-if (savedName && cleanName(savedName).name) {
-  me.name = cleanName(savedName).name;
-  startChat();
-} else {
-  nameInput.focus();
-}
+const joinBtn = $('join-btn');
 $('join-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const r = cleanName(nameInput.value);
@@ -64,6 +58,17 @@ $('join-form').addEventListener('submit', (e) => {
   storage.set('chat.name', r.name);
   startChat();
 });
+if (joinBtn) {
+  joinBtn.disabled = false;
+  joinBtn.textContent = 'Join chat';
+}
+const savedName = storage.get('chat.name');
+if (savedName && cleanName(savedName).name) {
+  me.name = cleanName(savedName).name;
+  startChat();
+} else {
+  nameInput.focus();
+}
 
 // ---------- Chat ----------
 const MAX_UNSENT = 50; // bound the offline queue

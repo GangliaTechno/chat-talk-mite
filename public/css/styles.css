@@ -52,6 +52,7 @@ h1, h2 { margin: 0; }
 .btn { border: 1px solid transparent; border-radius: 10px; padding: 10px 16px; font-weight: 600; transition: background .15s, border-color .15s; }
 .btn-primary { background: var(--accent); color: #fff; }
 .btn-primary:hover { filter: brightness(1.05); }
+.btn-primary:disabled { opacity: .6; cursor: default; filter: none; }
 .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); text-decoration: none; display: inline-flex; align-items: center; }
 .btn-ghost:hover { background: var(--surface-2); }
 .icon-btn {

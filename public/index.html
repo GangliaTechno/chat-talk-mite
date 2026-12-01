@@ -7,6 +7,9 @@
   <title>Team Chat</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/styles.css">
+  <link rel="modulepreload" href="/js/app.js">
+  <link rel="modulepreload" href="/js/chat.js">
+  <link rel="modulepreload" href="/js/uploads.js">
   <script src="/vendor/socket.io.min.js" defer></script>
   <script type="module" src="/js/app.js"></script>
 </head>
@@ -22,7 +25,7 @@
       <label for="name-input" class="label">Display name</label>
       <input id="name-input" class="input" type="text" maxlength="40" autocomplete="nickname" spellcheck="false" required placeholder="e.g. Priya">
       <p id="name-error" class="field-error" role="alert"></p>
-      <button type="submit" class="btn btn-primary">Join chat</button>
+      <button type="submit" id="join-btn" class="btn btn-primary" disabled>Loading…</button>
       <p class="fine">Live demo on a trusted network. Names are not verified and anyone on this network can read the room — don't share sensitive information.</p>
     </form>
   </section>
