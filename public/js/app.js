@@ -66,7 +66,11 @@ $('join-form').addEventListener('submit', (e) => {
 });
 
 // ---------- Chat ----------
+const MAX_UNSENT = 50; // bound the offline queue
+let started = false;
 function startChat() {
+  if (started) return; // exactly one socket (and one set of listeners) per tab
+  started = true;
   $('welcome').hidden = true;
   $('chat').hidden = false;
   renderMe();
@@ -86,9 +90,12 @@ function startChat() {
   const socket = window.io({
     transports: ['websocket', 'polling'], // WebSocket first, long-polling fallback
     tryAllTransports: true,
-    reconnectionDelay: 400,
-    reconnectionDelayMax: 3000,
-    timeout: 8000,
+    // Exponential backoff (1 s → 10 s) with ±50 % jitter, so 100 devices do not
+    // reconnect in lock-step after a server restart or Wi-Fi blip.
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 10000,
+    randomizationFactor: 0.5,
+    timeout: 10000,
   });
 
   const chat = new ChatView({
@@ -167,6 +174,7 @@ function startChat() {
   window.addEventListener('offline', () => { setConn('offline', 'Offline'); showBanner('You are offline. Waiting for the network…'); });
 
   socket.on('message:new', (m) => chat.receive(m));
+  socket.on('message:batch', (list) => { if (Array.isArray(list)) for (const m of list) chat.receive(m); });
   socket.on('message:deleted', ({ id }) => chat.removeMessage(id));
   socket.on('presence', renderPresence);
   socket.on('user:joined', (u) => chat.addSystem(`${u.name} joined`));
@@ -262,6 +270,7 @@ function startChat() {
       if (!uploads.validCount()) return composerError('Remove the files that cannot be sent first.');
       uploads.sendQueued(text, chat.takeReply());
     } else if (text) {
+      if (chat.pending.size >= MAX_UNSENT) return composerError('Too many unsent messages. Wait for the connection to recover.');
       chat.sendText(text);
     } else {
       return;

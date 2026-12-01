@@ -34,13 +34,25 @@ function loadConfig(overrides = {}) {
     storageQuotaBytes: num(env.STORAGE_QUOTA_MB, 5120) * MB,
     uploadBytesPerHourPerIp: num(env.UPLOAD_QUOTA_MB_PER_HOUR, 1024) * MB,
     rate: {
-      // token buckets: capacity = burst, perSec = sustained refill
+      // token buckets: capacity = burst, perSec = sustained refill.
+      // Message limits are per socket (per participant). Connection and upload limits are
+      // per IP and sized so ~100 people behind one NAT address are not blocked.
       messages: { capacity: num(env.RATE_MSG_BURST, 12), perSec: num(env.RATE_MSG_PER_SEC, 2) },
       events: { capacity: 40, perSec: 10 },
-      connections: { capacity: num(env.RATE_CONN_BURST, 30), perSec: 1 },
-      uploads: { capacity: num(env.RATE_UPLOAD_BURST, 10), perSec: 0.2 },
+      connections: { capacity: num(env.RATE_CONN_BURST, 150), perSec: num(env.RATE_CONN_PER_SEC, 5) },
+      uploads: { capacity: num(env.RATE_UPLOAD_BURST, 30), perSec: num(env.RATE_UPLOAD_PER_SEC, 0.5) },
     },
-    maxConnectionsPerIp: num(env.MAX_CONN_PER_IP, 50),
+    maxConnectionsPerIp: num(env.MAX_CONN_PER_IP, 250),
+    maxConnections: num(env.MAX_CONNECTIONS, 1000), // global socket cap
+    // Upload admission control: at most N files are received at once; the rest wait
+    // (TCP backpressure, body not read) in a bounded queue, then get 503 + Retry-After.
+    uploadConcurrency: num(env.UPLOAD_CONCURRENCY, 6),
+    uploadConcurrencyPerIp: num(env.UPLOAD_CONCURRENCY_PER_IP, 4),
+    uploadQueueMax: num(env.UPLOAD_QUEUE_MAX, 100),
+    uploadQueueWaitMs: num(env.UPLOAD_QUEUE_WAIT_MS, 60000),
+    minFreeDiskBytes: num(env.MIN_FREE_DISK_MB, env.VERCEL ? 32 : 512) * MB,
+    presenceIntervalMs: 500, // participant-list broadcasts are coalesced to at most one per interval
+    typingThrottleMs: 1000, // "is typing" relayed at most once per second per socket
     leaveGraceMs: 2500,
     log: overrides.log ?? true,
   };

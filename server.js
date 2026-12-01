@@ -31,6 +31,7 @@ async function main() {
     await chat.close();
     process.exit(0);
   };
+  process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err && err.message));
   process.on('SIGINT', () => stop('SIGINT'));
   process.on('SIGTERM', () => stop('SIGTERM'));
 }

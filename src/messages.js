@@ -54,6 +54,11 @@ class MessageStore {
       byId: db.prepare(`${SELECT} WHERE m.id = ?`),
       byClientId: db.prepare(`${SELECT} WHERE m.client_msg_id = ?`),
       exists: db.prepare('SELECT id FROM messages WHERE id = ?'),
+      senderByClientId: db.prepare('SELECT id, sender_id FROM messages WHERE client_msg_id = ?'),
+      // Idempotent insert: a retried client_msg_id is ignored (changes === 0) instead of throwing.
+      insertMsgIdem: db.prepare(`INSERT INTO messages
+        (client_msg_id, sender_id, sender_name, type, content, reply_to, attachment_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(client_msg_id) DO NOTHING`),
       latest: db.prepare(`${SELECT} ORDER BY m.id DESC LIMIT ?`),
       before: db.prepare(`${SELECT} WHERE m.id < ? ORDER BY m.id DESC LIMIT ?`),
       after: db.prepare(`${SELECT} WHERE m.id > ? ORDER BY m.id ASC LIMIT ?`),
@@ -72,6 +77,8 @@ class MessageStore {
       totalBytes: db.prepare('SELECT COALESCE(SUM(size), 0) AS total FROM attachments'),
       count: db.prepare('SELECT COUNT(*) AS n FROM messages'),
     };
+    // Running total for quota checks (avoids SUM() over all attachments on every upload).
+    this.attachmentBytes = Number(this.q.totalBytes.get().total);
   }
 
   getById(id) {
@@ -87,10 +94,10 @@ class MessageStore {
    * returns the already stored message instead of creating a new record.
    */
   checkDuplicate(clientMsgId, senderId) {
-    const existing = this.getByClientMsgId(clientMsgId);
-    if (!existing) return null;
-    if (existing.senderId !== senderId) throw new ValidationError('Duplicate message id');
-    return { message: existing, duplicate: true };
+    const row = this.q.senderByClientId.get(clientMsgId); // indexed, no joins
+    if (!row) return null;
+    if (row.sender_id !== senderId) throw new ValidationError('Duplicate message id');
+    return { message: this.getById(row.id), duplicate: true };
   }
 
   assertReplyTarget(replyTo) {
@@ -98,11 +105,26 @@ class MessageStore {
   }
 
   insertText({ clientMsgId, senderId, senderName, content, replyTo }) {
-    const dup = this.checkDuplicate(clientMsgId, senderId);
-    if (dup) return dup;
-    this.assertReplyTarget(replyTo);
-    const r = this.q.insertMsg.run(clientMsgId, senderId, senderName, 'text', content, replyTo, null, Date.now());
-    return { message: this.getById(Number(r.lastInsertRowid)), duplicate: false };
+    if (replyTo && !this.q.exists.get(replyTo)) {
+      const dup = this.checkDuplicate(clientMsgId, senderId);
+      if (dup) return dup;
+      throw new ValidationError('Replied-to message not found');
+    }
+    const createdAt = Date.now();
+    // Single autocommit statement: one short write transaction per message.
+    const r = this.q.insertMsgIdem.run(clientMsgId, senderId, senderName, 'text', content, replyTo, null, createdAt);
+    if (r.changes === 0) {
+      const dup = this.checkDuplicate(clientMsgId, senderId);
+      if (dup) return dup;
+      throw new Error('Message insert failed');
+    }
+    const id = Number(r.lastInsertRowid);
+    if (replyTo) return { message: this.getById(id), duplicate: false }; // needs the reply snapshot join
+    // Plain messages: build the response from known values instead of re-reading the row.
+    return {
+      message: { id, clientMsgId, senderId, senderName, type: 'text', content, createdAt, replyTo: null, attachment: null },
+      duplicate: false,
+    };
   }
 
   insertFile({ clientMsgId, senderId, senderName, content, replyTo, attachment }) {
@@ -120,6 +142,7 @@ class MessageStore {
       );
       return Number(m.lastInsertRowid);
     });
+    this.attachmentBytes += attachment.size;
     return { message: this.getById(id), duplicate: false };
   }
 
@@ -142,7 +165,7 @@ class MessageStore {
   }
 
   totalAttachmentBytes() {
-    return Number(this.q.totalBytes.get().total);
+    return this.attachmentBytes;
   }
 
   count() {
@@ -155,20 +178,26 @@ class MessageStore {
    */
   deleteById(id, senderId) {
     if (!Number.isSafeInteger(id) || id < 1) throw new ValidationError('Invalid message id');
-    return transaction(this.db, () => {
+    const result = transaction(this.db, () => {
       const row = this.q.rawById.get(id);
       if (!row) throw new ValidationError('Message not found');
       if (row.sender_id !== senderId) throw new ValidationError('You can only delete your own messages');
       this.q.clearRepliesTo.run(id);
       this.q.deleteMsg.run(id);
       let deletedFileId = null;
+      let freedBytes = 0;
       if (row.attachment_id) {
         const att = this.q.attById.get(row.attachment_id);
-        if (att) deletedFileId = att.file_id;
+        if (att) {
+          deletedFileId = att.file_id;
+          freedBytes = att.size;
+        }
         this.q.deleteAtt.run(row.attachment_id);
       }
-      return { id, deletedFileId };
+      return { id, deletedFileId, freedBytes };
     });
+    this.attachmentBytes = Math.max(0, this.attachmentBytes - result.freedBytes);
+    return result;
   }
 }
 

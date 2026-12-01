@@ -74,6 +74,11 @@ function dayLabel(ts) {
 }
 const timeLabel = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 const GROUP_WINDOW = 5 * 60 * 1000;
+// Bound the rendered message rows (memory + layout cost on low-end phones). Older rows are
+// dropped from the DOM only while the reader is at the bottom; scrolling up reloads them
+// through the normal cursor pagination. Stored history is never affected.
+const MAX_ROWS = 400;
+const KEEP_ROWS = 300;
 
 function excerptOf(m) {
   if (m.type === 'file' || m.attachment) {
@@ -112,8 +117,18 @@ export class ChatView {
     this.unread = 0;
     this.atBottom = true;
     this.replyTarget = null;
+    this.incoming = []; // real-time messages / notices waiting for the next frame
+    this.flushScheduled = false;
 
     const sc = els.scroller;
+    // Event delegation: one listener per list instead of several per message.
+    const onClick = (e) => this.onListClick(e);
+    els.list.addEventListener('click', onClick);
+    els.pendingList.addEventListener('click', onClick);
+    // Image 'load' does not bubble; a single capturing listener keeps the view pinned.
+    sc.addEventListener('load', (e) => {
+      if (e.target.tagName === 'IMG' && this.atBottom) this.scrollToBottom();
+    }, true);
     let ticking = false;
     sc.addEventListener('scroll', () => {
       if (ticking) return;
@@ -159,6 +174,21 @@ export class ChatView {
     this.els.jumpText.textContent = this.unread > 0
       ? `${this.unread} new message${this.unread === 1 ? '' : 's'}`
       : 'Jump to latest';
+  }
+
+  onListClick(e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.classList.contains('quote')) {
+      this.revealMessage(Number(btn.dataset.replyId));
+      return;
+    }
+    const row = btn.closest('.row');
+    const entry = row && row.dataset.id ? this.byId.get(Number(row.dataset.id)) : null;
+    if (!entry) return;
+    if (btn.classList.contains('reply-btn')) this.setReply(entry.msg);
+    else if (btn.classList.contains('del-btn')) this.deleteMessage(entry.msg, btn);
+    else if (btn.classList.contains('img-btn') && entry.msg.attachment) this.openImage(entry.msg.attachment);
   }
 
   // ----- Insertion (dedupe + ordering by server id) -----
@@ -225,14 +255,12 @@ export class ChatView {
     const replyBtn = h('button', {
       className: 'reply-btn', text: '↩\uFE0E',
       attrs: { type: 'button', title: 'Reply', 'aria-label': `Reply to ${msg.senderName}` },
-      on: { click: () => this.setReply(msg) },
     });
     const actions = [replyBtn];
     if (own) {
       actions.push(h('button', {
         className: 'del-btn', text: '✕',
         attrs: { type: 'button', title: 'Delete message', 'aria-label': 'Delete message' },
-        on: { click: (e) => this.deleteMessage(msg, e.currentTarget) },
       }));
     }
     return h('div', { className: `row ${own ? 'own' : 'other'}`, dataset: { id: String(msg.id) } },
@@ -242,8 +270,8 @@ export class ChatView {
   renderQuote(r) {
     return h('button', {
       className: 'quote',
+      dataset: { replyId: String(r.id) },
       attrs: { type: 'button', 'aria-label': `Show replied message from ${r.senderName}` },
-      on: { click: () => this.revealMessage(r.id) },
     }, h('strong', { text: r.senderName || 'Unknown' }), h('span', { text: excerptOf(r) }));
   }
 
@@ -257,11 +285,9 @@ export class ChatView {
       } else {
         img.classList.add('noratio');
       }
-      img.addEventListener('load', () => { if (this.atBottom) this.scrollToBottom(); }, { once: true });
       return h('button', {
         className: 'img-btn',
         attrs: { type: 'button', 'aria-label': `Open image ${a.name}` },
-        on: { click: () => this.openImage(a) },
       }, img);
     }
     return this.fileCard(a.name, a.size, a.kind, a.url);
@@ -305,9 +331,7 @@ export class ChatView {
 
   addSystem(text) {
     if (!this.loaded) return;
-    const stick = this.isNearBottom();
-    this.els.list.append(h('div', { className: 'system', text }));
-    if (stick) this.scrollToBottom();
+    this.enqueue({ system: text }); // batched with real-time messages (one layout pass per frame)
   }
 
   updateEmpty() {
@@ -408,7 +432,10 @@ export class ChatView {
   confirm(message) {
     const stick = this.isNearBottom();
     if (!this.insert(message)) this.removePending(message.clientMsgId);
-    if (stick) this.scrollToBottom();
+    if (stick) {
+      this.scrollToBottom();
+      this.trimWindow();
+    }
     this.updateEmpty();
   }
 
@@ -524,18 +551,65 @@ export class ChatView {
     }
   }
 
-  /** Real-time message from the socket. */
+  /** Real-time message from the socket. Sync bookkeeping is immediate; DOM work is batched per frame. */
   receive(msg) {
-    const stick = this.isNearBottom();
-    const own = msg.senderId === this.getMe().clientId;
-    const added = this.insert(msg, true);
     if (this.synced && msg.id > this.contiguousId) this.contiguousId = msg.id;
-    if (!added || !this.loaded) return;
-    if (stick || own) this.scrollToBottom();
-    else {
-      this.unread++;
+    this.enqueue(msg);
+  }
+
+  enqueue(item) {
+    this.incoming.push(item);
+    if (this.flushScheduled) return;
+    this.flushScheduled = true;
+    const run = () => { if (this.flushScheduled) this.flushIncoming(); };
+    requestAnimationFrame(run);
+    setTimeout(run, 500); // rAF is paused in background tabs; still drain the queue
+  }
+
+  flushIncoming() {
+    this.flushScheduled = false;
+    const batch = this.incoming;
+    this.incoming = [];
+    const stick = this.isNearBottom(); // single layout read for the whole batch
+    const me = this.getMe().clientId;
+    const animate = batch.length < 20;
+    let others = 0;
+    let own = false;
+    let any = false;
+    for (const item of batch) {
+      if (item.system) {
+        this.els.list.append(h('div', { className: 'system', text: item.system }));
+        any = true;
+      } else if (this.insert(item, animate)) {
+        any = true;
+        if (item.senderId === me) own = true;
+        else others++;
+      }
+    }
+    if (!any || !this.loaded) return;
+    if (stick || own) {
+      this.scrollToBottom();
+      this.trimWindow();
+    } else if (others) {
+      this.unread += others;
       this.updateJump();
     }
+  }
+
+  /** Keep at most MAX_ROWS rendered rows; only while the reader is at the bottom. */
+  trimWindow() {
+    if (this.ids.length <= MAX_ROWS || !this.atBottom || this.loadingOlder) return;
+    const cut = this.ids.length - KEEP_ROWS;
+    const firstKept = this.byId.get(this.ids[cut]).el;
+    const list = this.els.list;
+    while (list.firstChild && list.firstChild !== firstKept) list.firstChild.remove();
+    for (let i = 0; i < cut; i++) this.byId.delete(this.ids[i]);
+    this.ids.splice(0, cut);
+    this.oldestId = this.ids[0];
+    this.hasOlder = true; // trimmed rows are reloaded on demand via ?before=
+    this.decorate(0);
+    this.refreshHistoryStatus();
+    this.scrollToBottom();
   }
 
   deleteMessage(msg, btn) {

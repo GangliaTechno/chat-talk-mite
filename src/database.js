@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);
 CREATE INDEX IF NOT EXISTS idx_messages_attachment ON messages(attachment_id);
+-- Used when a deleted message's replies are detached (avoids a full table scan).
+CREATE INDEX IF NOT EXISTS idx_messages_reply_to ON messages(reply_to);
 
 -- Allow message and attachment deletion (drop legacy append-only triggers if present).
 DROP TRIGGER IF EXISTS messages_no_delete;

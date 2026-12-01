@@ -12,6 +12,8 @@ npm start          # http://localhost:3000 (this machine only)
 npm run lan        # same as HOST=0.0.0.0 npm start: reachable from the Wi-Fi
 npm run dev        # restarts automatically when files change
 npm test           # integration tests (temporary databases, never touches ./data)
+npm run benchmark  # quick load test (~3 min): 10/100/150/200 users, bursts, uploads, reconnects…
+npm run load-test  # full load test (~12 min, adds 2-min sustained and 5-min stability runs)
 ```
 
 Requires Node.js 24 or newer (it uses the built-in `node:sqlite`). The only runtime dependencies are `express`, `socket.io` and `multer`.
@@ -103,6 +105,30 @@ Rejected: executables and scripts (exe, dll, msi, bat, cmd, ps1, sh, js, jar, ap
 - Rate limits and presence are kept in memory, so they reset when the server restarts. Messages and files do not.
 - Nothing is deleted automatically, so the data directory only grows until the storage quota is reached.
 
+## Capacity and performance
+
+Measured with `npm run load-test` on an Apple M5 laptop (10 cores) over **localhost**. Wi-Fi adds its own latency and packet loss, which these numbers do not include.
+
+| Workload | Ack p95 | Delivery p95 | Lost / duplicate | Server CPU |
+|---|---|---|---|---|
+| 100 users chatting | 2.4 ms | 3.4 ms | 0 / 0 (30,000 deliveries) | 12% |
+| 200 users chatting | 3.7 ms | 4.9 ms | 0 / 0 (120,000 deliveries) | 23% |
+| 100 users send at the same instant | 22 ms | 23 ms | 0 / 0 (10,000 deliveries) | 4% |
+| 200 users send at the same instant | 39 ms | 41 ms | 0 / 0 (40,000 deliveries) | 6% |
+| 100 users for 5 minutes with typing | 2.2 ms | 5.0 ms | 0 / 0; heap flat at 12.6 MB | 3% |
+
+How it stays fast:
+- Messages saved in the same event-loop turn go out as one `message:batch` frame per socket.
+- Participant lists are coalesced to at most one broadcast every 500 ms.
+- Typing events are relayed at most once per second per person.
+- At most 6 files are received at once. Further uploads wait in a bounded queue (their data isn't read until a slot is free) and then get `503 Retry-After`; the browser retries automatically.
+- Static files are served gzip-compressed with ETags.
+- The browser batches incoming messages into one DOM update per frame and keeps at most about 400 messages rendered; scrolling up reloads older ones.
+
+All simulated users in the load test come from one IP address, so the test raises the per-IP connection and upload limits through environment variables. On Wi-Fi each device has its own address.
+
+After upgrading the server, ask participants to refresh any tabs that were already open, so they load the client that understands `message:batch`.
+
 ## Configuration (environment variables)
 
 | Variable | Default | Purpose |
@@ -114,9 +140,14 @@ Rejected: executables and scripts (exe, dll, msi, bat, cmd, ps1, sh, js, jar, ap
 | `STORAGE_QUOTA_MB` | `5120` | Total attachment storage |
 | `UPLOAD_QUOTA_MB_PER_HOUR` | `1024` | Upload bytes per IP per hour |
 | `RATE_MSG_BURST` / `RATE_MSG_PER_SEC` | `12` / `2` | Message rate limit per socket |
-| `RATE_CONN_BURST` | `30` | Connection attempts per IP (refills at 1/s) |
-| `RATE_UPLOAD_BURST` | `10` | Uploads per IP (refills at 1 every 5 s) |
-| `MAX_CONN_PER_IP` | `50` | Concurrent sockets per IP |
+| `RATE_CONN_BURST` / `RATE_CONN_PER_SEC` | `150` / `5` | Connection attempts per IP (sized for ~100 people behind one NAT address) |
+| `RATE_UPLOAD_BURST` / `RATE_UPLOAD_PER_SEC` | `30` / `0.5` | Upload requests per IP |
+| `MAX_CONN_PER_IP` | `250` | Concurrent sockets per IP |
+| `MAX_CONNECTIONS` | `1000` | Concurrent sockets in total |
+| `UPLOAD_CONCURRENCY` | `6` | Files received at the same time; further uploads wait in a queue |
+| `UPLOAD_CONCURRENCY_PER_IP` | `4` | Uploads in progress (or queued) per device |
+| `UPLOAD_QUEUE_MAX` / `UPLOAD_QUEUE_WAIT_MS` | `100` / `60000` | Upload queue length and maximum wait before `503 Retry-After` |
+| `MIN_FREE_DISK_MB` | `512` | Uploads are refused when free disk space would drop below this |
 | `ALLOWED_ORIGINS` | – | Extra allowed browser origins, comma-separated |
 | `ALLOWED_HOSTS` | – | Extra allowed Host names, comma-separated |
 

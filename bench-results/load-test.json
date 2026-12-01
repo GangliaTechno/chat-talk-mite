@@ -1,0 +1,1496 @@
+{
+  "label": "load-test",
+  "quick": false,
+  "appDir": "/Users/noelveigas/Desktop/chat-talk-mite",
+  "node": "v26.5.0",
+  "cpu": "Apple M5",
+  "cores": 10,
+  "workers": 6,
+  "startedAt": "2026-12-01T06:30:35.215Z",
+  "scenarios": {
+    "baseline10": {
+      "users": 10,
+      "join": {
+        "connect": {
+          "n": 10,
+          "p50": 8.86,
+          "p95": 15.37,
+          "p99": 15.37,
+          "max": 15.37
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 538
+      },
+      "sent": 50,
+      "persisted": 50,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 500,
+      "delivered": 500,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 50,
+        "p50": 1.42,
+        "p95": 2.47,
+        "p99": 2.92,
+        "max": 2.92
+      },
+      "delivery": {
+        "n": 500,
+        "p50": 1.72,
+        "p95": 3.02,
+        "p99": 3.43,
+        "max": 3.62
+      },
+      "throughput": {
+        "msgPerSec": 15.6,
+        "deliveriesPerSec": 156
+      },
+      "connected": 10,
+      "unexpectedDisconnects": 0,
+      "dbRows": 50,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 68,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 0.3,
+          "p99": 0.74,
+          "max": 2.15
+        },
+        "cpuPct": 3.8,
+        "rssMB": 77.7,
+        "heapMB": 14.2,
+        "peakRssMB": 77.7,
+        "peakHeapMB": 14.2,
+        "connections": 10,
+        "app": {
+          "processing": {
+            "n": 50,
+            "p50": 0.632,
+            "p95": 1.195,
+            "p99": 1.271,
+            "max": 1.271
+          },
+          "dbWrite": {
+            "n": 50,
+            "p50": 0.479,
+            "p95": 0.983,
+            "p99": 1.022,
+            "max": 1.022
+          },
+          "counters": {
+            "messages": 50,
+            "broadcasts": 49,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "users100": {
+      "users": 100,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.44,
+          "p95": 7.53,
+          "p99": 13.23,
+          "max": 13.23
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 3038
+      },
+      "sent": 300,
+      "persisted": 300,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 30000,
+      "delivered": 30000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 300,
+        "p50": 0.91,
+        "p95": 2.4,
+        "p99": 3.34,
+        "max": 3.93
+      },
+      "delivery": {
+        "n": 30000,
+        "p50": 1.94,
+        "p95": 3.42,
+        "p99": 4.32,
+        "max": 5.77
+      },
+      "throughput": {
+        "msgPerSec": 44.6,
+        "deliveriesPerSec": 4457
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 300,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 132,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 0.73,
+          "p99": 2.52,
+          "max": 10.77
+        },
+        "cpuPct": 11.6,
+        "rssMB": 86.8,
+        "heapMB": 16.3,
+        "peakRssMB": 86.8,
+        "peakHeapMB": 18.7,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 300,
+            "p50": 0.417,
+            "p95": 0.778,
+            "p99": 1.139,
+            "max": 3.144
+          },
+          "dbWrite": {
+            "n": 300,
+            "p50": 0.33,
+            "p95": 0.66,
+            "p99": 0.933,
+            "max": 2.963
+          },
+          "counters": {
+            "messages": 300,
+            "broadcasts": 294,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "users150": {
+      "users": 150,
+      "join": {
+        "connect": {
+          "n": 150,
+          "p50": 4.1,
+          "p95": 5.72,
+          "p99": 9.63,
+          "max": 12.81
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 3044
+      },
+      "sent": 450,
+      "persisted": 450,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 67500,
+      "delivered": 67500,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 450,
+        "p50": 0.87,
+        "p95": 3.14,
+        "p99": 4.39,
+        "max": 8.72
+      },
+      "delivery": {
+        "n": 67500,
+        "p50": 2.19,
+        "p95": 4.33,
+        "p99": 6.14,
+        "max": 10.89
+      },
+      "throughput": {
+        "msgPerSec": 67.1,
+        "deliveriesPerSec": 10064
+      },
+      "connected": 150,
+      "unexpectedDisconnects": 0,
+      "dbRows": 450,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 196,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 1.95,
+          "p99": 3.26,
+          "max": 7.06
+        },
+        "cpuPct": 17.8,
+        "rssMB": 88.3,
+        "heapMB": 15.6,
+        "peakRssMB": 88.3,
+        "peakHeapMB": 20.2,
+        "connections": 150,
+        "app": {
+          "processing": {
+            "n": 450,
+            "p50": 0.378,
+            "p95": 0.635,
+            "p99": 1.018,
+            "max": 3.346
+          },
+          "dbWrite": {
+            "n": 450,
+            "p50": 0.305,
+            "p95": 0.497,
+            "p99": 0.757,
+            "max": 2.243
+          },
+          "counters": {
+            "messages": 450,
+            "broadcasts": 427,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "users200": {
+      "users": 200,
+      "join": {
+        "connect": {
+          "n": 200,
+          "p50": 4.07,
+          "p95": 7.87,
+          "p99": 13.97,
+          "max": 17.53
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 3049
+      },
+      "sent": 600,
+      "persisted": 600,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 120000,
+      "delivered": 120000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 600,
+        "p50": 0.85,
+        "p95": 3.7,
+        "p99": 4.57,
+        "max": 5.28
+      },
+      "delivery": {
+        "n": 120000,
+        "p50": 2.27,
+        "p95": 4.89,
+        "p99": 6.12,
+        "max": 9.51
+      },
+      "throughput": {
+        "msgPerSec": 89.4,
+        "deliveriesPerSec": 17885
+      },
+      "connected": 200,
+      "unexpectedDisconnects": 0,
+      "dbRows": 600,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 260,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 2.52,
+          "p99": 3.8,
+          "max": 4.76
+        },
+        "cpuPct": 23.4,
+        "rssMB": 89.9,
+        "heapMB": 18,
+        "peakRssMB": 89.9,
+        "peakHeapMB": 20.7,
+        "connections": 200,
+        "app": {
+          "processing": {
+            "n": 600,
+            "p50": 0.291,
+            "p95": 0.552,
+            "p99": 0.673,
+            "max": 1.254
+          },
+          "dbWrite": {
+            "n": 600,
+            "p50": 0.236,
+            "p95": 0.429,
+            "p99": 0.526,
+            "max": 1.155
+          },
+          "counters": {
+            "messages": 600,
+            "broadcasts": 552,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "massJoin": {
+      "users": 100,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.39,
+          "p95": 11.68,
+          "p99": 17.9,
+          "max": 17.9
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 5023
+      },
+      "joinServer": {
+        "id": 276,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 0.3,
+          "p99": 1.16,
+          "max": 4.38
+        },
+        "cpuPct": 6.9,
+        "rssMB": 84.5,
+        "heapMB": 17.1,
+        "peakRssMB": 84.5,
+        "peakHeapMB": 17.6,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 0
+          },
+          "dbWrite": {
+            "n": 0
+          },
+          "counters": {
+            "messages": 0,
+            "broadcasts": 0,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 10,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      },
+      "sent": 100,
+      "persisted": 100,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 10000,
+      "delivered": 10000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 100,
+        "p50": 0.97,
+        "p95": 3.32,
+        "p99": 5.16,
+        "max": 5.16
+      },
+      "delivery": {
+        "n": 10000,
+        "p50": 1.97,
+        "p95": 4.36,
+        "p99": 5.61,
+        "max": 6.67
+      },
+      "throughput": {
+        "msgPerSec": 57.1,
+        "deliveriesPerSec": 5707
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 100,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 314,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 1.12,
+          "p99": 3.1,
+          "max": 4.33
+        },
+        "cpuPct": 16.6,
+        "rssMB": 86.3,
+        "heapMB": 13.2,
+        "peakRssMB": 86.3,
+        "peakHeapMB": 17.2,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 100,
+            "p50": 0.392,
+            "p95": 0.666,
+            "p99": 0.866,
+            "max": 1.203
+          },
+          "dbWrite": {
+            "n": 100,
+            "p50": 0.315,
+            "p95": 0.537,
+            "p99": 0.611,
+            "max": 0.823
+          },
+          "counters": {
+            "messages": 100,
+            "broadcasts": 97,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "burst": {
+      "users": 100,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.17,
+          "p95": 6.46,
+          "p99": 11.75,
+          "max": 11.75
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 2048
+      },
+      "sent": 100,
+      "persisted": 100,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 10000,
+      "delivered": 10000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 100,
+        "p50": 11.34,
+        "p95": 21.97,
+        "p99": 22.82,
+        "max": 22.82
+      },
+      "delivery": {
+        "n": 10000,
+        "p50": 21.68,
+        "p95": 23.45,
+        "p99": 24.23,
+        "max": 24.79
+      },
+      "throughput": {
+        "msgPerSec": 128.8,
+        "deliveriesPerSec": 12879
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 100,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 366,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 0.3,
+          "p99": 0.45,
+          "max": 20.73
+        },
+        "cpuPct": 4.2,
+        "rssMB": 85.4,
+        "heapMB": 18.1,
+        "peakRssMB": 85.4,
+        "peakHeapMB": 18.1,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 100,
+            "p50": 0.147,
+            "p95": 0.228,
+            "p99": 0.372,
+            "max": 1.24
+          },
+          "dbWrite": {
+            "n": 100,
+            "p50": 0.121,
+            "p95": 0.187,
+            "p99": 0.294,
+            "max": 0.902
+          },
+          "counters": {
+            "messages": 100,
+            "broadcasts": 2,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "burst200": {
+      "users": 200,
+      "join": {
+        "connect": {
+          "n": 200,
+          "p50": 4.03,
+          "p95": 7.44,
+          "p99": 10.85,
+          "max": 11.23
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 3055
+      },
+      "sent": 200,
+      "persisted": 200,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 40000,
+      "delivered": 40000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 200,
+        "p50": 21.17,
+        "p95": 38.51,
+        "p99": 41.41,
+        "max": 41.54
+      },
+      "delivery": {
+        "n": 40000,
+        "p50": 36.46,
+        "p95": 41.08,
+        "p99": 42.08,
+        "max": 42.96
+      },
+      "throughput": {
+        "msgPerSec": 251.4,
+        "deliveriesPerSec": 50279
+      },
+      "connected": 200,
+      "unexpectedDisconnects": 0,
+      "dbRows": 200,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 418,
+        "eventLoop": {
+          "p50": 0.28,
+          "p95": 0.3,
+          "p99": 0.4,
+          "max": 33.18
+        },
+        "cpuPct": 6.3,
+        "rssMB": 89.7,
+        "heapMB": 14.3,
+        "peakRssMB": 89.7,
+        "peakHeapMB": 14.3,
+        "connections": 200,
+        "app": {
+          "processing": {
+            "n": 200,
+            "p50": 0.139,
+            "p95": 0.221,
+            "p99": 0.394,
+            "max": 1.125
+          },
+          "dbWrite": {
+            "n": 200,
+            "p50": 0.116,
+            "p95": 0.186,
+            "p99": 0.314,
+            "max": 0.727
+          },
+          "counters": {
+            "messages": 200,
+            "broadcasts": 2,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "sustained": {
+      "users": 100,
+      "durationS": 120,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.16,
+          "p95": 7.86,
+          "p99": 11.39,
+          "max": 11.39
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 2049
+      },
+      "sent": 2399,
+      "persisted": 2399,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 239900,
+      "delivered": 239900,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 2399,
+        "p50": 1.18,
+        "p95": 2.36,
+        "p99": 3.35,
+        "max": 4.46
+      },
+      "delivery": {
+        "n": 239900,
+        "p50": 2.17,
+        "p95": 3.44,
+        "p99": 4.29,
+        "max": 6.93
+      },
+      "throughput": {
+        "msgPerSec": 19.1,
+        "deliveriesPerSec": 1908
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 2399,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 471,
+        "eventLoop": {
+          "p50": 0.16,
+          "p95": 0.29,
+          "p99": 2.23,
+          "max": 9.05
+        },
+        "cpuPct": 5.9,
+        "rssMB": 79.7,
+        "heapMB": 13.7,
+        "peakRssMB": 89.4,
+        "peakHeapMB": 20,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 2399,
+            "p50": 0.495,
+            "p95": 1.015,
+            "p99": 1.142,
+            "max": 2.232
+          },
+          "dbWrite": {
+            "n": 2399,
+            "p50": 0.402,
+            "p95": 0.87,
+            "p99": 0.968,
+            "max": 1.997
+          },
+          "counters": {
+            "messages": 2399,
+            "broadcasts": 2368,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      },
+      "heapAfterGcMB": {
+        "before": 12.2,
+        "after": 12.6
+      },
+      "rssMB": {
+        "before": 84.6,
+        "after": 79.8
+      }
+    },
+    "files": {
+      "upload": {
+        "files": 10,
+        "totalMB": 72.7,
+        "wallS": 0.12,
+        "MBps": 602.6,
+        "perFile": {
+          "n": 10,
+          "p50": 68.13,
+          "p95": 97.72,
+          "p99": 97.72,
+          "max": 97.72
+        },
+        "errors": [],
+        "retries": 0
+      },
+      "broadcast": {
+        "expected": 100,
+        "missing": 0,
+        "dups": 0,
+        "usersMissing": 0,
+        "delivered": 100
+      },
+      "download": {
+        "files": 10,
+        "intact": 10,
+        "MBps": 833.5,
+        "perFile": {
+          "n": 10,
+          "p50": 45.92,
+          "p95": 85.18,
+          "p99": 85.18,
+          "max": 85.18
+        }
+      },
+      "storedFiles": 10,
+      "attachmentRows": 10,
+      "tmpLeft": 0,
+      "server": {
+        "id": 500,
+        "eventLoop": {
+          "p50": 0.15,
+          "p95": 0.19,
+          "p99": 0.92,
+          "max": 3.19
+        },
+        "cpuPct": 40,
+        "rssMB": 124.9,
+        "heapMB": 11.8,
+        "peakRssMB": 124.9,
+        "peakHeapMB": 13,
+        "connections": 10,
+        "app": {
+          "processing": {
+            "n": 0
+          },
+          "dbWrite": {
+            "n": 0
+          },
+          "counters": {
+            "messages": 0,
+            "broadcasts": 10,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 10,
+            "uploadsQueued": 4,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      }
+    },
+    "mixed": {
+      "users": 100,
+      "durationS": 60,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.19,
+          "p95": 7.3,
+          "p99": 11.03,
+          "max": 11.03
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 2059
+      },
+      "sent": 1200,
+      "persisted": 1200,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 120000,
+      "delivered": 120000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 1200,
+        "p50": 1.17,
+        "p95": 2.26,
+        "p99": 2.74,
+        "max": 6.4
+      },
+      "delivery": {
+        "n": 120000,
+        "p50": 2.2,
+        "p95": 3.4,
+        "p99": 3.91,
+        "max": 6.81
+      },
+      "throughput": {
+        "msgPerSec": 18.3,
+        "deliveriesPerSec": 1826
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 1211,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 552,
+        "eventLoop": {
+          "p50": 0.15,
+          "p95": 0.17,
+          "p99": 2.16,
+          "max": 4.91
+        },
+        "cpuPct": 6.7,
+        "rssMB": 158.6,
+        "heapMB": 16.9,
+        "peakRssMB": 158.6,
+        "peakHeapMB": 25.7,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 1200,
+            "p50": 0.472,
+            "p95": 1.015,
+            "p99": 1.165,
+            "max": 3.097
+          },
+          "dbWrite": {
+            "n": 1200,
+            "p50": 0.373,
+            "p95": 0.852,
+            "p99": 0.98,
+            "max": 2.935
+          },
+          "counters": {
+            "messages": 1200,
+            "broadcasts": 1193,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 11,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      },
+      "uploads": {
+        "wave1": {
+          "files": 6,
+          "totalMB": 70,
+          "wallS": 0.11,
+          "MBps": 631.3,
+          "perFile": {
+            "n": 6,
+            "p50": 78.26,
+            "p95": 92.32,
+            "p99": 92.32,
+            "max": 92.32
+          },
+          "errors": [],
+          "retries": 0
+        },
+        "wave2": {
+          "files": 5,
+          "totalMB": 67,
+          "wallS": 0.3,
+          "MBps": 223.9,
+          "perFile": {
+            "n": 5,
+            "p50": 224.89,
+            "p95": 282.21,
+            "p99": 282.21,
+            "max": 282.21
+          },
+          "errors": [],
+          "retries": 0
+        }
+      },
+      "downloads": {
+        "n": 30,
+        "intact": 30,
+        "perFile": {
+          "n": 30,
+          "p50": 222.8,
+          "p95": 297.09,
+          "p99": 307.71,
+          "max": 307.71
+        }
+      }
+    },
+    "reconnect": {
+      "users": 100,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 3.81,
+          "p95": 6.79,
+          "p99": 14.02,
+          "max": 14.02
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 2047
+      },
+      "missedWhileOffline": 20,
+      "reconnect": {
+        "n": 100,
+        "p50": 5.99,
+        "p95": 10.55,
+        "p99": 23.34,
+        "max": 23.34,
+        "failed": 0,
+        "stormWallMs": 1980
+      },
+      "recovered": {
+        "expected": 2000,
+        "missing": 0,
+        "dups": 0,
+        "usersMissing": 0,
+        "delivered": 2000
+      },
+      "stormServer": {
+        "id": 586,
+        "eventLoop": {
+          "p50": 0.16,
+          "p95": 0.42,
+          "p99": 1.16,
+          "max": 4
+        },
+        "cpuPct": 16.1,
+        "rssMB": 88.5,
+        "heapMB": 18.7,
+        "peakRssMB": 88.5,
+        "peakHeapMB": 19.3,
+        "connections": 101,
+        "app": {
+          "processing": {
+            "n": 0
+          },
+          "dbWrite": {
+            "n": 0
+          },
+          "counters": {
+            "messages": 0,
+            "broadcasts": 0,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 4,
+            "typingRelayed": 0,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      },
+      "afterReconnect": {
+        "sent": 100,
+        "persisted": 100,
+        "sendFailures": 0,
+        "failureSamples": [],
+        "expectedDeliveries": 10000,
+        "delivered": 10000,
+        "missing": 0,
+        "duplicates": 0,
+        "ack": {
+          "n": 100,
+          "p50": 0.83,
+          "p95": 2.22,
+          "p99": 2.97,
+          "max": 2.97
+        },
+        "delivery": {
+          "n": 10000,
+          "p50": 1.54,
+          "p95": 3.1,
+          "p99": 4.18,
+          "max": 5.41
+        },
+        "throughput": {
+          "msgPerSec": 80,
+          "deliveriesPerSec": 8002
+        },
+        "connected": 100,
+        "unexpectedDisconnects": 0,
+        "dbRows": 120,
+        "dbDuplicateClientIds": 0,
+        "server": {
+          "id": 630,
+          "eventLoop": {
+            "p50": 0.16,
+            "p95": 0.57,
+            "p99": 1.78,
+            "max": 3.22
+          },
+          "cpuPct": 16.5,
+          "rssMB": 90,
+          "heapMB": 17.8,
+          "peakRssMB": 90,
+          "peakHeapMB": 17.8,
+          "connections": 101,
+          "app": {
+            "processing": {
+              "n": 100,
+              "p50": 0.252,
+              "p95": 0.508,
+              "p99": 0.628,
+              "max": 0.822
+            },
+            "dbWrite": {
+              "n": 100,
+              "p50": 0.205,
+              "p95": 0.418,
+              "p99": 0.524,
+              "max": 0.737
+            },
+            "counters": {
+              "messages": 100,
+              "broadcasts": 91,
+              "duplicates": 0,
+              "rejected": 0,
+              "serverErrors": 0,
+              "dbErrors": 0,
+              "presenceBroadcasts": 1,
+              "typingRelayed": 0,
+              "typingDropped": 0,
+              "uploads": 0,
+              "uploadsQueued": 0,
+              "uploadsRejectedBusy": 0
+            }
+          },
+          "serverErrors": 0,
+          "serverErrorSamples": [],
+          "uncaught": 0,
+          "unhandled": 0,
+          "errorSamples": []
+        }
+      }
+    },
+    "history": {
+      "seeded": 10000,
+      "seedMs": 40,
+      "plan": {
+        "id": 640,
+        "latest": [
+          "SCAN messages"
+        ],
+        "before": [
+          "SEARCH messages USING INTEGER PRIMARY KEY (rowid<?)"
+        ],
+        "after": [
+          "SEARCH messages USING INTEGER PRIMARY KEY (rowid>?)"
+        ],
+        "byClientId": [
+          "SEARCH messages USING COVERING INDEX sqlite_autoindex_messages_1 (client_msg_id=?)"
+        ],
+        "attachment": [
+          "SEARCH attachments USING INDEX sqlite_autoindex_attachments_1 (file_id=?)"
+        ],
+        "replyJoin": [
+          "SEARCH m USING INTEGER PRIMARY KEY (rowid<?)"
+        ],
+        "pragmas": {
+          "journal_mode": "wal",
+          "synchronous": 2,
+          "busy_timeout": 5000
+        }
+      },
+      "latestPage100Concurrent": {
+        "n": 100,
+        "p50": 27.82,
+        "p95": 34,
+        "p99": 34.9,
+        "max": 34.9,
+        "wallMs": 43
+      },
+      "paginate": {
+        "pages": 200,
+        "total": 10000,
+        "unique": 10000,
+        "sorted": true,
+        "perPage": {
+          "n": 199,
+          "p50": 1.68,
+          "p95": 1.83,
+          "p99": 2.02,
+          "max": 2.17
+        }
+      },
+      "messagingWithLargeHistory": {
+        "sent": 100,
+        "persisted": 100,
+        "sendFailures": 0,
+        "failureSamples": [],
+        "expectedDeliveries": 10000,
+        "delivered": 10000,
+        "missing": 0,
+        "duplicates": 0,
+        "ack": {
+          "n": 100,
+          "p50": 0.86,
+          "p95": 2.47,
+          "p99": 7.4,
+          "max": 7.4
+        },
+        "delivery": {
+          "n": 10000,
+          "p50": 1.9,
+          "p95": 3.41,
+          "p99": 7.44,
+          "max": 8.76
+        },
+        "throughput": {
+          "msgPerSec": 57.2,
+          "deliveriesPerSec": 5722
+        },
+        "connected": 100,
+        "unexpectedDisconnects": 0,
+        "dbRows": 10100,
+        "dbDuplicateClientIds": 0,
+        "server": {
+          "id": 685,
+          "eventLoop": {
+            "p50": 0.16,
+            "p95": 1.12,
+            "p99": 2.53,
+            "max": 8.2
+          },
+          "cpuPct": 16,
+          "rssMB": 97.3,
+          "heapMB": 19,
+          "peakRssMB": 97.3,
+          "peakHeapMB": 22.8,
+          "connections": 100,
+          "app": {
+            "processing": {
+              "n": 100,
+              "p50": 0.375,
+              "p95": 0.591,
+              "p99": 0.91,
+              "max": 6.771
+            },
+            "dbWrite": {
+              "n": 100,
+              "p50": 0.293,
+              "p95": 0.498,
+              "p99": 0.615,
+              "max": 6.668
+            },
+            "counters": {
+              "messages": 100,
+              "broadcasts": 96,
+              "duplicates": 0,
+              "rejected": 0,
+              "serverErrors": 0,
+              "dbErrors": 0,
+              "presenceBroadcasts": 0,
+              "typingRelayed": 0,
+              "typingDropped": 0,
+              "uploads": 0,
+              "uploadsQueued": 0,
+              "uploadsRejectedBusy": 0
+            }
+          },
+          "serverErrors": 0,
+          "serverErrorSamples": [],
+          "uncaught": 0,
+          "unhandled": 0,
+          "errorSamples": []
+        }
+      }
+    },
+    "stability": {
+      "users": 100,
+      "durationS": 300,
+      "join": {
+        "connect": {
+          "n": 100,
+          "p50": 4.45,
+          "p95": 8.47,
+          "p99": 10.78,
+          "max": 10.78
+        },
+        "failed": 0,
+        "errs": [],
+        "wallMs": 3036
+      },
+      "sent": 1500,
+      "persisted": 1500,
+      "sendFailures": 0,
+      "failureSamples": [],
+      "expectedDeliveries": 150000,
+      "delivered": 150000,
+      "missing": 0,
+      "duplicates": 0,
+      "ack": {
+        "n": 1500,
+        "p50": 1.08,
+        "p95": 2.21,
+        "p99": 3.85,
+        "max": 4.6
+      },
+      "delivery": {
+        "n": 150000,
+        "p50": 2.84,
+        "p95": 5.03,
+        "p99": 5.94,
+        "max": 8.25
+      },
+      "throughput": {
+        "msgPerSec": 4.7,
+        "deliveriesPerSec": 468
+      },
+      "connected": 100,
+      "unexpectedDisconnects": 0,
+      "dbRows": 1500,
+      "dbDuplicateClientIds": 0,
+      "server": {
+        "id": 747,
+        "eventLoop": {
+          "p50": 0.27,
+          "p95": 0.28,
+          "p99": 0.48,
+          "max": 11.72
+        },
+        "cpuPct": 3.1,
+        "rssMB": 82.5,
+        "heapMB": 13.4,
+        "peakRssMB": 87.9,
+        "peakHeapMB": 19,
+        "connections": 100,
+        "app": {
+          "processing": {
+            "n": 1500,
+            "p50": 1.286,
+            "p95": 3.119,
+            "p99": 3.43,
+            "max": 3.963
+          },
+          "dbWrite": {
+            "n": 1500,
+            "p50": 0.36,
+            "p95": 0.938,
+            "p99": 1.014,
+            "max": 1.789
+          },
+          "counters": {
+            "messages": 1500,
+            "broadcasts": 1478,
+            "duplicates": 0,
+            "rejected": 0,
+            "serverErrors": 0,
+            "dbErrors": 0,
+            "presenceBroadcasts": 1,
+            "typingRelayed": 1500,
+            "typingDropped": 0,
+            "uploads": 0,
+            "uploadsQueued": 0,
+            "uploadsRejectedBusy": 0
+          }
+        },
+        "serverErrors": 0,
+        "serverErrorSamples": [],
+        "uncaught": 0,
+        "unhandled": 0,
+        "errorSamples": []
+      },
+      "memorySamples": [
+        {
+          "t": 0,
+          "heapMB": 12.2,
+          "rssMB": 85.3,
+          "conns": 100
+        },
+        {
+          "t": 30,
+          "heapMB": 12.4,
+          "rssMB": 87.6,
+          "conns": 100
+        },
+        {
+          "t": 60,
+          "heapMB": 12.5,
+          "rssMB": 87.9,
+          "conns": 100
+        },
+        {
+          "t": 90,
+          "heapMB": 12.5,
+          "rssMB": 78.2,
+          "conns": 100
+        },
+        {
+          "t": 120,
+          "heapMB": 12.6,
+          "rssMB": 78.3,
+          "conns": 100
+        },
+        {
+          "t": 150,
+          "heapMB": 12.6,
+          "rssMB": 78.2,
+          "conns": 100
+        },
+        {
+          "t": 180,
+          "heapMB": 12.6,
+          "rssMB": 82.1,
+          "conns": 100
+        },
+        {
+          "t": 210,
+          "heapMB": 12.6,
+          "rssMB": 82.1,
+          "conns": 100
+        },
+        {
+          "t": 240,
+          "heapMB": 12.6,
+          "rssMB": 82.4,
+          "conns": 100
+        },
+        {
+          "t": 270,
+          "heapMB": 12.6,
+          "rssMB": 82.4,
+          "conns": 100
+        },
+        {
+          "t": "end",
+          "heapMB": 12.6,
+          "rssMB": 82.5,
+          "conns": 100
+        }
+      ]
+    }
+  }
+}

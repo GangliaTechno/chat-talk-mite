@@ -150,8 +150,17 @@ export class UploadManager {
       form.append('file', entry.file, entry.file.name);
 
       const fail = (msg) => {
+        entry.autoRetries = 0;
         this.chat.setPendingStatus(id, 'failed', msg, () => this.enqueue(entry));
         resolve();
+      };
+      // Server busy (429/503 + Retry-After) or a dropped connection: retry automatically
+      // with jitter a few times before asking the user. The same clientMsgId keeps it idempotent.
+      const retryLater = (seconds, label) => {
+        entry.autoRetries = (entry.autoRetries || 0) + 1;
+        const wait = Math.round(seconds * 1000 * (1 + Math.random()));
+        this.chat.setPendingStatus(id, 'sending', `${label} — retrying in ${Math.ceil(wait / 1000)} s`);
+        setTimeout(() => this.upload(entry).then(resolve), wait);
       };
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/upload');
@@ -164,11 +173,16 @@ export class UploadManager {
         if ((xhr.status === 200 || xhr.status === 201) && body.message) {
           this.chat.confirm(body.message);
           resolve();
+        } else if ((xhr.status === 429 || xhr.status === 503) && (entry.autoRetries || 0) < 6) {
+          retryLater(Number(xhr.getResponseHeader('Retry-After')) || 3, 'Server busy');
         } else {
           fail(body.error || `Upload failed (HTTP ${xhr.status})`);
         }
       });
-      xhr.addEventListener('error', () => fail('Network error — check the connection and retry'));
+      xhr.addEventListener('error', () => {
+        if ((entry.autoRetries || 0) < 3) retryLater(2 * ((entry.autoRetries || 0) + 1), 'Connection problem');
+        else fail('Network error — check the connection and retry');
+      });
       xhr.addEventListener('abort', () => fail('Upload cancelled'));
       this.chat.setPendingStatus(id, 'sending', 'Uploading 0%');
       xhr.send(form);

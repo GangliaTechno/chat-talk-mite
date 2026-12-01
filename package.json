@@ -12,7 +12,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "lan": "HOST=0.0.0.0 node server.js",
-    "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "benchmark": "node scripts/load-test.js --quick --label=benchmark",
+    "load-test": "node scripts/load-test.js --label=load-test"
   },
   "dependencies": {
     "express": "^5.3.0",

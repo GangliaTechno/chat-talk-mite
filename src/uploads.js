@@ -1,5 +1,4 @@
 'use strict';
-const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -24,7 +23,7 @@ function httpError(status, message) {
 async function readHead(filePath) {
   const fh = await fsp.open(filePath, 'r');
   try {
-    const buf = Buffer.alloc(HEAD_BYTES);
+    const buf = Buffer.allocUnsafe(HEAD_BYTES); // only bytesRead are used
     const { bytesRead } = await fh.read(buf, 0, HEAD_BYTES, 0);
     return buf.subarray(0, bytesRead);
   } finally {
@@ -38,7 +37,80 @@ function contentDisposition(type, name) {
   return `${type}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
-function createUploadRouter({ store, config, broadcast, log }) {
+/**
+ * Bounded upload admission: `limit` uploads are received concurrently; others wait
+ * in a FIFO queue without their body being read (TCP backpressure slows the sender
+ * instead of buffering on the server). Excess or long waits get 503 + Retry-After.
+ */
+function createAdmission(config, metrics) {
+  let active = 0;
+  const perIp = new Map(); // ip -> active + queued
+  const queue = [];
+
+  function release(ip) {
+    active--;
+    const n = (perIp.get(ip) || 1) - 1;
+    if (n <= 0) perIp.delete(ip);
+    else perIp.set(ip, n);
+    while (queue.length && active < config.uploadConcurrency) {
+      const next = queue.shift();
+      if (next.cancelled) continue;
+      clearTimeout(next.timer);
+      active++;
+      next.start();
+    }
+  }
+
+  return function admit(req, res, next) {
+    const ip = req.socket.remoteAddress || 'unknown';
+    const busy = (status, message) => {
+      metrics.counters.uploadsRejectedBusy++;
+      res.setHeader('Retry-After', '3');
+      res.setHeader('Connection', 'close'); // body was not read
+      next(httpError(status, message));
+    };
+    if ((perIp.get(ip) || 0) >= config.uploadConcurrencyPerIp) {
+      return busy(429, 'Too many uploads in progress from this device. It will retry automatically in a few seconds.');
+    }
+    if (active >= config.uploadConcurrency && queue.length >= config.uploadQueueMax) {
+      return busy(503, 'The server is busy with other uploads. It will retry automatically in a few seconds.');
+    }
+    perIp.set(ip, (perIp.get(ip) || 0) + 1);
+    let started = false;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (started) release(ip);
+      else {
+        entry.cancelled = true;
+        clearTimeout(entry.timer);
+        const n = (perIp.get(ip) || 1) - 1;
+        if (n <= 0) perIp.delete(ip);
+        else perIp.set(ip, n);
+      }
+    };
+    const entry = {
+      cancelled: false,
+      timer: null,
+      start: () => { started = true; next(); },
+    };
+    res.on('close', finish);
+    if (active < config.uploadConcurrency) {
+      active++;
+      return entry.start();
+    }
+    metrics.counters.uploadsQueued++;
+    entry.timer = setTimeout(() => {
+      if (started || done) return;
+      finish();
+      busy(503, 'The server is busy with other uploads. It will retry automatically in a few seconds.');
+    }, config.uploadQueueWaitMs);
+    queue.push(entry);
+  };
+}
+
+function createUploadRouter({ store, config, broadcast, log, metrics }) {
   const router = express.Router();
   const uploadLimiter = new RateLimiter(config.rate.uploads);
   const bytesLimiter = new RateLimiter({
@@ -57,12 +129,23 @@ function createUploadRouter({ store, config, broadcast, log }) {
 
   const maxMb = Math.round(config.maxFileBytes / 1024 / 1024);
 
-  function preflight(req, _res, next) {
+  async function preflight(req, res, next) {
     const ip = req.socket.remoteAddress || 'unknown';
-    if (!uploadLimiter.take(ip)) return next(httpError(429, 'Too many uploads. Please wait a moment and retry.'));
+    if (!uploadLimiter.take(ip)) {
+      res.setHeader('Retry-After', '10');
+      return next(httpError(429, 'Too many uploads. Please wait a moment and retry.'));
+    }
     const declared = Number(req.headers['content-length'] || 0);
     if (declared > config.maxFileBytes + 64 * 1024) {
       return next(httpError(413, `File is too large. Maximum size is ${maxMb} MB.`));
+    }
+    try {
+      const fsStat = await fsp.statfs(config.uploadDir);
+      if (fsStat.bavail * fsStat.bsize - declared < config.minFreeDiskBytes) {
+        return next(httpError(507, 'The server is low on disk space. Upload rejected.'));
+      }
+    } catch {
+      /* statfs unsupported: rely on the storage quota below */
     }
     // Allow ~8 KB for multipart overhead; the exact size is re-checked after receipt.
     if (store.totalAttachmentBytes() + Math.max(0, declared - 8192) > config.storageQuotaBytes) {
@@ -82,7 +165,7 @@ function createUploadRouter({ store, config, broadcast, log }) {
     });
   }
 
-  router.post('/api/upload', preflight, receive, async (req, res, next) => {
+  router.post('/api/upload', preflight, createAdmission(config, metrics), receive, async (req, res, next) => {
     const tmpPath = req.file ? req.file.path : null;
     let finalPath = null;
     const discard = async () => {
@@ -132,6 +215,7 @@ function createUploadRouter({ store, config, broadcast, log }) {
         return res.status(200).json({ message: result.message, duplicate: true });
       }
       finalPath = null; // attached: never delete from here on
+      metrics.counters.uploads++;
       log(`upload stored id=${result.message.id} kind=${type.kind} bytes=${size}`);
       broadcast(result.message);
       res.status(201).json({ message: result.message, duplicate: false });
@@ -146,10 +230,8 @@ function createUploadRouter({ store, config, broadcast, log }) {
     if (!FILE_ID_RE.test(fileId)) return next(httpError(404, 'File not found'));
     const att = store.getAttachment(fileId);
     if (!att) return next(httpError(404, 'File not found'));
-    const filePath = path.join(config.uploadDir, fileId);
-    if (path.dirname(filePath) !== config.uploadDir || !fs.existsSync(filePath)) {
-      return next(httpError(404, 'File not found'));
-    }
+    // fileId is 32 hex chars (no separators), so the path cannot leave uploadDir;
+    // a missing file is reported by sendFile's error callback (no sync fs call).
     const inline = att.kind === 'image' && req.query.download === undefined;
     res.setHeader('Content-Type', att.mime_type);
     res.setHeader('Content-Disposition', contentDisposition(inline ? 'inline' : 'attachment', att.original_name));
@@ -157,7 +239,8 @@ function createUploadRouter({ store, config, broadcast, log }) {
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-    res.sendFile(fileId, { root: config.uploadDir, dotfiles: 'deny', cacheControl: false }, (err) => {
+    // Streams from disk with Range support; nothing is buffered in memory.
+    res.sendFile(fileId, { root: config.uploadDir, dotfiles: 'deny', cacheControl: false, lastModified: false }, (err) => {
       if (err && !res.headersSent) next(httpError(404, 'File not found'));
     });
   });

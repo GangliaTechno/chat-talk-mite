@@ -12,25 +12,68 @@ const ROOM = 'chat';
  * Socket.IO event handlers: join, messaging with persistence-before-ack,
  * presence, typing indicators and renames.
  */
-function registerSocketHandlers(io, { store, config, log }) {
+function registerSocketHandlers(io, { store, config, log, metrics }) {
   const msgLimiter = new RateLimiter(config.rate.messages);
   const eventLimiter = new RateLimiter(config.rate.events);
   const presence = new Map(); // clientId -> { name, sockets: Set<socketId> }
   const leaveTimers = new Map(); // clientId -> timeout (grace period for refreshes)
 
+  // Participant list: cached until it changes, and broadcast at most once per
+  // presenceIntervalMs (a mass join of 100 people sends a handful of lists, not 100).
+  let presenceCache = null;
+  let presenceTimer = null;
+  let lastPresenceAt = 0;
   const presenceList = () => {
-    const users = [...presence.entries()]
-      .filter(([, p]) => p.sockets.size > 0)
-      .map(([clientId, p]) => ({ clientId, name: p.name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    return { users, count: users.length };
+    if (presenceCache) return presenceCache;
+    const users = [];
+    for (const [clientId, p] of presence) if (p.sockets.size > 0) users.push({ clientId, name: p.name });
+    users.sort((a, b) => a.name.localeCompare(b.name));
+    presenceCache = { users, count: users.length };
+    return presenceCache;
   };
-  const emitPresence = () => io.to(ROOM).emit('presence', presenceList());
+  const emitPresence = () => {
+    presenceCache = null;
+    if (presenceTimer) return;
+    const wait = Math.max(0, lastPresenceAt + config.presenceIntervalMs - Date.now());
+    presenceTimer = setTimeout(() => {
+      presenceTimer = null;
+      lastPresenceAt = Date.now();
+      metrics.counters.presenceBroadcasts++;
+      io.to(ROOM).emit('presence', presenceList());
+    }, wait);
+  };
+
+  // Broadcast coalescing: messages persisted during the same event-loop turn go out as one
+  // frame per socket ('message:batch') instead of one write per message per socket. Flushed
+  // with setImmediate (same loop iteration), so it adds no artificial delay. A single message
+  // is still sent as 'message:new'.
+  let outbox = [];
+  let outboxScheduled = false;
+  const flushOutbox = () => {
+    outboxScheduled = false;
+    if (!outbox.length) return;
+    const batch = outbox;
+    outbox = [];
+    metrics.counters.broadcasts = (metrics.counters.broadcasts || 0) + 1;
+    if (batch.length === 1) io.to(ROOM).emit('message:new', batch[0]);
+    else io.to(ROOM).emit('message:batch', batch);
+  };
+  const broadcastMessage = (message) => {
+    outbox.push(message);
+    if (!outboxScheduled) {
+      outboxScheduled = true;
+      setImmediate(flushOutbox);
+    }
+  };
 
   const safeAck = (ack) => (typeof ack === 'function' ? ack : () => {});
   const fail = (ack, err) => {
     const message = err instanceof ValidationError ? err.message : 'Server error';
-    if (!(err instanceof ValidationError)) log(`socket error: ${err && err.message}`);
+    if (err instanceof ValidationError) metrics.counters.rejected++;
+    else {
+      metrics.error(err);
+      log(`socket error: ${err && (err.code || err.message)}`);
+    }
     ack({ ok: false, error: message });
   };
 
@@ -78,6 +121,7 @@ function registerSocketHandlers(io, { store, config, log }) {
 
     socket.on('message:send', (payload, ack) => {
       ack = safeAck(ack);
+      const started = metrics.constructor.start();
       try {
         if (!socket.data.clientId) throw new ValidationError('Join the chat first');
         if (!msgLimiter.take(socket.id)) throw new ValidationError('You are sending messages too quickly');
@@ -85,7 +129,8 @@ function registerSocketHandlers(io, { store, config, log }) {
         const clientMsgId = validateId(payload.clientMsgId, 'message id');
         const content = validateContent(payload.content);
         const replyTo = validateReplyTo(payload.replyTo);
-        // Persist first; only then acknowledge and broadcast.
+        // Persist first (synchronous, durable commit); only then acknowledge and broadcast.
+        const dbStart = metrics.constructor.start();
         const { message, duplicate } = store.insertText({
           clientMsgId,
           senderId: socket.data.clientId,
@@ -93,11 +138,18 @@ function registerSocketHandlers(io, { store, config, log }) {
           content,
           replyTo,
         });
+        metrics.record(metrics.dbWrite, dbStart);
         ack({ ok: true, message, duplicate });
-        if (!duplicate) io.to(ROOM).emit('message:new', message);
+        if (duplicate) metrics.counters.duplicates++;
+        else {
+          metrics.counters.messages++;
+          broadcastMessage(message); // serialized once per batch, written to every member
+        }
+        if (socket.data.typing) stopTyping(); // sending ends "is typing" without an extra event
       } catch (err) {
         fail(ack, err);
       }
+      metrics.record(metrics.processing, started);
     });
 
     socket.on('message:delete', (payload, ack) => {
@@ -113,16 +165,34 @@ function registerSocketHandlers(io, { store, config, log }) {
           fsp.rm(path.join(config.uploadDir, deletedFileId), { force: true }).catch(() => {});
         }
         ack({ ok: true, id });
+        flushOutbox(); // keep ordering: a queued message:new must precede its deletion
         io.to(ROOM).emit('message:deleted', { id });
       } catch (err) {
         fail(ack, err);
       }
     });
 
+    function stopTyping() {
+      socket.data.typing = false;
+      socket.to(ROOM).emit('typing', { clientId: socket.data.clientId, name: socket.data.name, typing: false });
+    }
     socket.on('typing', (payload) => {
       if (!socket.data.clientId || !allowed()) return;
       const typing = Boolean(isPlainObject(payload) && payload.typing);
-      socket.to(ROOM).emit('typing', { clientId: socket.data.clientId, name: socket.data.name, typing });
+      const now = Date.now();
+      if (typing) {
+        // Relay at most once per typingThrottleMs; receivers expire the indicator themselves.
+        if (socket.data.typing && now - socket.data.typingAt < config.typingThrottleMs) {
+          metrics.counters.typingDropped++;
+          return;
+        }
+        socket.data.typing = true;
+        socket.data.typingAt = now;
+        metrics.counters.typingRelayed++;
+        socket.to(ROOM).emit('typing', { clientId: socket.data.clientId, name: socket.data.name, typing: true });
+      } else if (socket.data.typing) {
+        stopTyping();
+      }
     });
 
     socket.on('user:rename', (payload, ack) => {
@@ -157,7 +227,7 @@ function registerSocketHandlers(io, { store, config, log }) {
       const entry = presence.get(clientId);
       if (!entry) return;
       entry.sockets.delete(socket.id);
-      socket.to(ROOM).emit('typing', { clientId, name, typing: false });
+      if (socket.data.typing) socket.to(ROOM).emit('typing', { clientId, name, typing: false });
       if (entry.sockets.size > 0) return;
       // Short grace period so a page refresh does not spam leave/join notices.
       const timer = setTimeout(() => {
@@ -174,11 +244,14 @@ function registerSocketHandlers(io, { store, config, log }) {
   });
 
   return {
-    broadcastMessage: (message) => io.to(ROOM).emit('message:new', message),
+    broadcastMessage,
     presenceList,
     close: () => {
       for (const t of leaveTimers.values()) clearTimeout(t);
       leaveTimers.clear();
+      clearTimeout(presenceTimer);
+      presenceTimer = null;
+      flushOutbox();
     },
   };
 }
