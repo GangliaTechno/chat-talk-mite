@@ -148,14 +148,32 @@ test('real-time messaging and persistence', async (t) => {
     assert.match(rejected[0].error, /too quickly/);
   });
 
-  await t.test('there is no message deletion endpoint', async () => {
-    for (const method of ['DELETE', 'PUT', 'PATCH']) {
-      const res = await fetch(`${server.url}/api/messages/1`, { method });
-      assert.equal(res.status, 404, `${method} must not exist`);
-    }
-    const res = await fetch(`${server.url}/api/messages`, { method: 'DELETE' });
-    assert.equal(res.status, 404);
-    assert.throws(() => server.db.exec('DELETE FROM messages'), /append-only/);
+  await t.test('sender can delete own message and deletion broadcasts to everyone', async () => {
+    const target = await send(alice, 'delete me');
+    const reply = await send(alice, 'reply to deleted', { replyTo: target.message.id });
+    assert.equal(reply.ok, true);
+
+    // Another user cannot delete Alice's message.
+    const denied = await bob.timeout(3000).emitWithAck('message:delete', { id: target.message.id });
+    assert.equal(denied.ok, false);
+    assert.match(denied.error, /own messages/);
+
+    // Alice deletes her message; Bob receives message:deleted.
+    const deletedEv = once(bob, 'message:deleted');
+    const ok = await alice.timeout(3000).emitWithAck('message:delete', { id: target.message.id });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.id, target.message.id);
+    assert.equal((await deletedEv).id, target.message.id);
+
+    // Deleted message is gone; reply remains readable without broken FK references.
+    assert.equal(server.store.getById(target.message.id), null);
+    const replyAfter = server.store.getById(reply.message.id);
+    assert.equal(replyAfter.content, 'reply to deleted');
+    assert.equal(replyAfter.replyTo, null);
+
+    // Deleting a non-existent id fails cleanly.
+    const missing = await alice.timeout(3000).emitWithAck('message:delete', { id: target.message.id });
+    assert.equal(missing.ok, false);
   });
 
   await t.test('messages survive a server restart', async () => {

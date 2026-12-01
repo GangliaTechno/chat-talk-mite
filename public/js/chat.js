@@ -227,8 +227,16 @@ export class ChatView {
       attrs: { type: 'button', title: 'Reply', 'aria-label': `Reply to ${msg.senderName}` },
       on: { click: () => this.setReply(msg) },
     });
+    const actions = [replyBtn];
+    if (own) {
+      actions.push(h('button', {
+        className: 'del-btn', text: '✕',
+        attrs: { type: 'button', title: 'Delete message', 'aria-label': 'Delete message' },
+        on: { click: (e) => this.deleteMessage(msg, e.currentTarget) },
+      }));
+    }
     return h('div', { className: `row ${own ? 'own' : 'other'}`, dataset: { id: String(msg.id) } },
-      h('div', { className: 'msg' }, avatar, bubble, replyBtn));
+      h('div', { className: 'msg' }, avatar, bubble, h('div', { className: 'msg-actions' }, actions)));
   }
 
   renderQuote(r) {
@@ -528,5 +536,31 @@ export class ChatView {
       this.unread++;
       this.updateJump();
     }
+  }
+
+  deleteMessage(msg, btn) {
+    if (!this.transport.connected() || !this.transport.remove) return;
+    if (btn) btn.disabled = true;
+    this.transport.remove(msg.id, (err, res) => {
+      if (err || !res || !res.ok) {
+        if (btn) btn.disabled = false;
+        return;
+      }
+      this.removeMessage(msg.id);
+    });
+  }
+
+  removeMessage(id) {
+    const entry = this.byId.get(id);
+    if (!entry) return;
+    const idx = this.ids.indexOf(id);
+    entry.el.remove();
+    this.byId.delete(id);
+    if (idx !== -1) this.ids.splice(idx, 1);
+    if (idx !== -1 && idx < this.ids.length) this.decorate(idx);
+    if (this.replyTarget && this.replyTarget.id === id) this.clearReply();
+    this.oldestId = this.ids.length ? this.ids[0] : null;
+    this.updateEmpty();
+    if (this.loaded && !this.ids.length) this.refreshHistoryStatus();
   }
 }

@@ -97,6 +97,7 @@ function startChat() {
     transport: {
       connected: () => socket.connected && joined,
       send: (payload, cb) => socket.timeout(10000).emit('message:send', payload, cb),
+      remove: (id, cb) => socket.timeout(10000).emit('message:delete', { id }, cb),
     },
     els: {
       scroller: $('messages'), list: $('message-list'), pendingList: $('pending-list'), empty: $('empty-state'),
@@ -166,6 +167,7 @@ function startChat() {
   window.addEventListener('offline', () => { setConn('offline', 'Offline'); showBanner('You are offline. Waiting for the network…'); });
 
   socket.on('message:new', (m) => chat.receive(m));
+  socket.on('message:deleted', ({ id }) => chat.removeMessage(id));
   socket.on('presence', renderPresence);
   socket.on('user:joined', (u) => chat.addSystem(`${u.name} joined`));
   socket.on('user:left', (u) => chat.addSystem(`${u.name} left`));

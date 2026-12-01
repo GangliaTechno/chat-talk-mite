@@ -64,6 +64,11 @@ class MessageStore {
         (file_id, original_name, mime_type, kind, size, width, height, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
       attByFileId: db.prepare('SELECT * FROM attachments WHERE file_id = ?'),
+      attById: db.prepare('SELECT * FROM attachments WHERE id = ?'),
+      rawById: db.prepare('SELECT id, sender_id, attachment_id FROM messages WHERE id = ?'),
+      clearRepliesTo: db.prepare('UPDATE messages SET reply_to = NULL WHERE reply_to = ?'),
+      deleteMsg: db.prepare('DELETE FROM messages WHERE id = ?'),
+      deleteAtt: db.prepare('DELETE FROM attachments WHERE id = ?'),
       totalBytes: db.prepare('SELECT COALESCE(SUM(size), 0) AS total FROM attachments'),
       count: db.prepare('SELECT COUNT(*) AS n FROM messages'),
     };
@@ -142,6 +147,28 @@ class MessageStore {
 
   count() {
     return Number(this.q.count.get().n);
+  }
+
+  /**
+   * Delete a message owned by senderId, clearing reply references and removing
+   * any associated attachment row. Returns { id, deletedFileId }.
+   */
+  deleteById(id, senderId) {
+    if (!Number.isSafeInteger(id) || id < 1) throw new ValidationError('Invalid message id');
+    return transaction(this.db, () => {
+      const row = this.q.rawById.get(id);
+      if (!row) throw new ValidationError('Message not found');
+      if (row.sender_id !== senderId) throw new ValidationError('You can only delete your own messages');
+      this.q.clearRepliesTo.run(id);
+      this.q.deleteMsg.run(id);
+      let deletedFileId = null;
+      if (row.attachment_id) {
+        const att = this.q.attById.get(row.attachment_id);
+        if (att) deletedFileId = att.file_id;
+        this.q.deleteAtt.run(row.attachment_id);
+      }
+      return { id, deletedFileId };
+    });
   }
 }
 

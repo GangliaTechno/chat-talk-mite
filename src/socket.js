@@ -1,4 +1,6 @@
 'use strict';
+const fsp = require('node:fs/promises');
+const path = require('node:path');
 const { RateLimiter } = require('./ratelimit');
 const {
   ValidationError, validateId, validateName, validateContent, validateReplyTo, isPlainObject,
@@ -93,6 +95,25 @@ function registerSocketHandlers(io, { store, config, log }) {
         });
         ack({ ok: true, message, duplicate });
         if (!duplicate) io.to(ROOM).emit('message:new', message);
+      } catch (err) {
+        fail(ack, err);
+      }
+    });
+
+    socket.on('message:delete', (payload, ack) => {
+      ack = safeAck(ack);
+      try {
+        if (!socket.data.clientId) throw new ValidationError('Join the chat first');
+        if (!allowed()) throw new ValidationError('Too many requests');
+        if (!isPlainObject(payload)) throw new ValidationError('Invalid payload');
+        const id = validateReplyTo(payload.id);
+        if (!id) throw new ValidationError('Invalid message id');
+        const { deletedFileId } = store.deleteById(id, socket.data.clientId);
+        if (deletedFileId && config.uploadDir) {
+          fsp.rm(path.join(config.uploadDir, deletedFileId), { force: true }).catch(() => {});
+        }
+        ack({ ok: true, id });
+        io.to(ROOM).emit('message:deleted', { id });
       } catch (err) {
         fail(ack, err);
       }

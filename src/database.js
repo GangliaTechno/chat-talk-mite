@@ -30,11 +30,9 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);
 CREATE INDEX IF NOT EXISTS idx_messages_attachment ON messages(attachment_id);
 
--- Append-only: the demo deliberately has no deletion.
-CREATE TRIGGER IF NOT EXISTS messages_no_delete BEFORE DELETE ON messages
-BEGIN SELECT RAISE(ABORT, 'messages are append-only'); END;
-CREATE TRIGGER IF NOT EXISTS attachments_no_delete BEFORE DELETE ON attachments
-BEGIN SELECT RAISE(ABORT, 'attachments are append-only'); END;
+-- Allow message and attachment deletion (drop legacy append-only triggers if present).
+DROP TRIGGER IF EXISTS messages_no_delete;
+DROP TRIGGER IF EXISTS attachments_no_delete;
 `;
 
 /**

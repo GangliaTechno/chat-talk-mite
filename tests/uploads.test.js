@@ -172,3 +172,28 @@ test('storage quota is enforced', async (t) => {
   assert.equal(huge.status, 507); // rejected up-front from Content-Length
   assert.equal(require('node:fs').readdirSync(server.config.tmpDir).length, 0);
 });
+
+test('deleting a file message removes its attachment from disk and frees quota', async (t) => {
+  const server = await startServer({ dataDir: tempDataDir() });
+  const sender = await joinClient(server.url, 'Uploader', 'uploader_1');
+  t.after(async () => { sender.close(); await server.close(); });
+
+  const { status, body } = await upload(server.url, {
+    senderId: 'uploader_1',
+    senderName: 'Uploader',
+    name: 'note.txt',
+    bytes: Buffer.from('hello attachment'),
+  });
+  assert.equal(status, 201);
+  const fileId = body.message.attachment.id;
+  const diskPath = require('node:path').join(server.config.uploadDir, fileId);
+  assert.equal(require('node:fs').existsSync(diskPath), true);
+
+  const ack = await sender.timeout(3000).emitWithAck('message:delete', { id: body.message.id });
+  assert.equal(ack.ok, true);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(require('node:fs').existsSync(diskPath), false);
+  assert.equal(server.store.totalAttachmentBytes(), 0);
+  const dl = await fetch(`${server.url}${body.message.attachment.url}`);
+  assert.equal(dl.status, 404);
+});
